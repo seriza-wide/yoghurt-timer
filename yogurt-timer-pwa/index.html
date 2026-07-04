@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>発酵タイマー | 36時間ヨーグルト</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#33465A">
+<link rel="icon" href="icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="発酵タイマー">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Noto+Serif+JP:wght@500;700&family=JetBrains+Mono:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream: #FAF6EC;
+    --cream-deep: #F1E9D8;
+    --milk-line: #E4D9C2;
+    --ink: #2A2420;
+    --ink-soft: #6B6055;
+    --culture-gold: #B98A2E;
+    --culture-gold-soft: #E4C583;
+    --night: #33465A;
+    --night-soft: #7C8EA0;
+    --good: #5C7A5A;
+    --radius: 22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{
+    margin:0; padding:0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Zen Kaku Gothic New', 'Noto Serif JP', sans-serif;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+  body{
+    display:flex;
+    justify-content:center;
+    padding: 28px 18px 40px;
+  }
+  .app{
+    width:100%;
+    max-width: 420px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    color: var(--culture-gold);
+    text-transform: uppercase;
+    margin: 0 0 6px 2px;
+  }
+  h1{
+    font-family:'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 26px;
+    margin: 0 0 24px 2px;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
+  h1 span{
+    font-family:'Fraunces', serif;
+    font-variant-numeric: oldstyle-nums;
+    font-size: 30px;
+    color: var(--night);
+  }
+
+  /* --- Mode switch --- */
+  .switch{
+    display:flex;
+    background: var(--cream-deep);
+    border: 1px solid var(--milk-line);
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 18px;
+  }
+  .switch button{
+    flex:1;
+    border:none;
+    background: transparent;
+    border-radius: 999px;
+    padding: 11px 10px;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .switch button.active{
+    background: var(--night);
+    color: var(--cream);
+  }
+
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+
+  /* --- Reverse-calc input --- */
+  .field{
+    background: white;
+    border: 1px solid var(--milk-line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .field label{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--culture-gold);
+    margin-bottom: 8px;
+  }
+  .field input[type="datetime-local"]{
+    width: 100%;
+    border: 1px solid var(--milk-line);
+    border-radius: 12px;
+    padding: 12px 12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--ink);
+    background: var(--cream);
+  }
+  .field input[type="datetime-local"]:focus{
+    outline: 2px solid var(--culture-gold-soft);
+    outline-offset: 1px;
+  }
+
+  button.action{
+    width:100%;
+    border:none;
+    border-radius: var(--radius);
+    padding: 17px 20px;
+    background: var(--night);
+    color: var(--cream);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+    margin-bottom: 14px;
+  }
+  button.action:active{
+    transform: scale(0.98);
+    background: #26343F;
+  }
+
+  /* --- Result card --- */
+  .card{
+    background: white;
+    border: 1px solid var(--milk-line);
+    border-radius: var(--radius);
+    padding: 22px 22px 20px;
+    margin-bottom: 6px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .card.show{ opacity:1; transform: translateY(0); }
+  .card .row-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--culture-gold);
+    margin-bottom: 8px;
+  }
+  .card .result-date{
+    font-family:'Fraunces', serif;
+    font-weight: 600;
+    font-size: 28px;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .card .result-time{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 44px;
+    color: var(--night);
+    line-height: 1.1;
+    margin-top: 2px;
+  }
+  .divider{
+    height: 1px;
+    background: var(--milk-line);
+    margin: 16px 0 14px;
+  }
+  .sub-row{
+    display:flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .sub-row .val{
+    font-family:'JetBrains Mono', monospace;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .placeholder{
+    text-align:center;
+    padding: 30px 10px;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    line-height: 1.8;
+  }
+
+  .footnote{
+    text-align:center;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 18px;
+    line-height: 1.7;
+  }
+  .footnote b{ color: var(--ink); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <p class="eyebrow">Fermentation Log</p>
+  <h1>36時間発酵 <span>ヨーグルト</span>タイマー</h1>
+
+  <div class="switch">
+    <button id="tabForward" class="active">順算（今から）</button>
+    <button id="tabReverse">逆算（完成希望から）</button>
+  </div>
+
+  <!-- 順算：今から36時間後 -->
+  <div id="panelForward" class="panel active">
+    <button class="action" id="btnForward">完成時間を表示</button>
+    <div class="card" id="cardForward">
+      <div class="row-label">完成予定日時</div>
+      <div class="result-date" id="fwdDate">—</div>
+      <div class="result-time" id="fwdTime">--:--</div>
+      <div class="divider"></div>
+      <div class="sub-row">
+        <span>開始日時（現在時刻）</span>
+        <span class="val" id="fwdStart">—</span>
+      </div>
+    </div>
+    <div class="placeholder" id="fwdPlaceholder">ボタンを押すと、現在時刻から36時間後の完成予定日時を表示します。</div>
+  </div>
+
+  <!-- 逆算：完成希望時刻から開始時刻を計算 -->
+  <div id="panelReverse" class="panel">
+    <div class="field">
+      <label>完成させたい日時</label>
+      <input type="datetime-local" id="desiredInput">
+    </div>
+    <button class="action" id="btnReverse">開始時刻を逆算</button>
+    <div class="card" id="cardReverse">
+      <div class="row-label">仕込み開始日時</div>
+      <div class="result-date" id="revDate">—</div>
+      <div class="result-time" id="revTime">--:--</div>
+      <div class="divider"></div>
+      <div class="sub-row">
+        <span>完成希望日時</span>
+        <span class="val" id="revTarget">—</span>
+      </div>
+    </div>
+    <div class="placeholder" id="revPlaceholder">完成させたい日時を選んでボタンを押すと、36時間前＝仕込み開始時刻を表示します。</div>
+  </div>
+
+  <p class="footnote">「完成時間を表示」を押すたびに、その時点の時刻を基準に<b>36時間後</b>を計算します。<br>自動では表示されない仕様です。</p>
+</div>
+
+<script>
+(function(){
+  const FERMENT_HOURS = 36;
+  const FERMENT_MS = FERMENT_HOURS * 60 * 60 * 1000;
+
+  function formatDateJa(d){
+    const weekday = ['日','月','火','水','木','金','土'][d.getDay()];
+    return `${d.getMonth()+1}月${d.getDate()}日（${weekday}）`;
+  }
+  function formatTimeJa(d){
+    const hh = String(d.getHours()).padStart(2,'0');
+    const mm = String(d.getMinutes()).padStart(2,'0');
+    return `${hh}:${mm}`;
+  }
+  function formatFullJa(d){
+    return `${formatDateJa(d)} ${formatTimeJa(d)}`;
+  }
+
+  // --- Tabs ---
+  const tabForward = document.getElementById('tabForward');
+  const tabReverse = document.getElementById('tabReverse');
+  const panelForward = document.getElementById('panelForward');
+  const panelReverse = document.getElementById('panelReverse');
+
+  tabForward.addEventListener('click', () => {
+    tabForward.classList.add('active');
+    tabReverse.classList.remove('active');
+    panelForward.classList.add('active');
+    panelReverse.classList.remove('active');
+  });
+  tabReverse.addEventListener('click', () => {
+    tabReverse.classList.add('active');
+    tabForward.classList.remove('active');
+    panelReverse.classList.add('active');
+    panelForward.classList.remove('active');
+  });
+
+  // --- 順算：今から36時間後 ---
+  const cardForward = document.getElementById('cardForward');
+  const fwdPlaceholder = document.getElementById('fwdPlaceholder');
+
+  document.getElementById('btnForward').addEventListener('click', () => {
+    try{
+      const now = new Date();
+      const complete = new Date(now.getTime() + FERMENT_MS);
+      document.getElementById('fwdDate').textContent = formatDateJa(complete);
+      document.getElementById('fwdTime').textContent = formatTimeJa(complete);
+      document.getElementById('fwdStart').textContent = formatFullJa(now);
+      cardForward.classList.add('show');
+      fwdPlaceholder.style.display = 'none';
+    }catch(err){
+      document.getElementById('fwdDate').textContent = '取得失敗';
+      document.getElementById('fwdTime').textContent = '--:--';
+      cardForward.classList.add('show');
+      fwdPlaceholder.textContent = 'エラーが発生しました。もう一度ボタンを押してください。';
+      fwdPlaceholder.style.display = 'block';
+    }
+  });
+
+  // --- 逆算：完成希望時刻から開始時刻 ---
+  const cardReverse = document.getElementById('cardReverse');
+  const revPlaceholder = document.getElementById('revPlaceholder');
+  const desiredInput = document.getElementById('desiredInput');
+
+  // デフォルトで入力欄に「今から36時間後」の日時を入れておく（入力の手間を減らすため）
+  (function prefillDesired(){
+    const d = new Date(Date.now() + FERMENT_MS);
+    d.setSeconds(0,0);
+    const pad = n => String(n).padStart(2,'0');
+    const localValue = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    desiredInput.value = localValue;
+  })();
+
+  document.getElementById('btnReverse').addEventListener('click', () => {
+    if(!desiredInput.value){
+      revPlaceholder.textContent = '完成させたい日時を選択してください。';
+      revPlaceholder.style.display = 'block';
+      cardReverse.classList.remove('show');
+      return;
+    }
+    try{
+      const desired = new Date(desiredInput.value);
+      if(isNaN(desired.getTime())) throw new Error('invalid date');
+      const start = new Date(desired.getTime() - FERMENT_MS);
+      document.getElementById('revDate').textContent = formatDateJa(start);
+      document.getElementById('revTime').textContent = formatTimeJa(start);
+      document.getElementById('revTarget').textContent = formatFullJa(desired);
+      cardReverse.classList.add('show');
+      revPlaceholder.style.display = 'none';
+    }catch(err){
+      revPlaceholder.textContent = '日時の取得に失敗しました。もう一度選び直してください。';
+      revPlaceholder.style.display = 'block';
+      cardReverse.classList.remove('show');
+    }
+  });
+
+  // Service Worker登録（PWAとしてインストール可能にするため）
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
